@@ -112,7 +112,7 @@ header button.homeMark,header button.homeMark:hover{background:transparent;color
 .mast .actions{gap:8px}.mast .actions>button.plain{padding:10px 8px;margin:0}.mast .actions>button.plain+button.plain{margin-left:-6px}
 @media(max-width:600px){header.mast{gap:6px 10px}.mast .actions{margin:0;gap:5px;width:100%}.mast .actions>button.plain{padding:8px 5px}.mast .actions>button.plain+button.plain{margin-left:0}.mast .actions>.primary{margin-left:auto;padding:10px 12px}.mast h1{font-size:14px}header:has(.homeMark):not(.mast){flex-wrap:wrap;height:auto;padding:12px;gap:8px}}
 </style><style>
-.gePick,.geReplace{border-top:1px solid var(--line);padding:10px 0}.gePick summary{cursor:pointer;font-size:14px;padding:5px 0}.gePick b,.geReplace b{display:block;font-size:13px;margin:12px 0 6px}.gePick label,.geReplace label,.courseFields .gePick label,.courseFields .geReplace label{display:flex;gap:9px;align-items:center;margin:0;padding:6px 0;font-size:13px;font-weight:400}.gePick input[type=checkbox],.geReplace input[type=checkbox]{margin:0;width:16px;height:16px;accent-color:#27669a}.gePick p{font-size:13px}.gePick #assignGE select{width:100%;margin:4px 0}.gePick #assignGE label:has(select){display:block}.gePick #assignGE{margin-top:10px}
+.gePick,.geReplace{border-top:1px solid var(--line);padding:10px 0}.gePick summary{cursor:pointer;font-size:14px;padding:5px 0}.gePick b,.geReplace b{display:block;font-size:13px;margin:12px 0 6px}.gePick label,.geReplace label,.courseFields .gePick label,.courseFields .geReplace label{display:flex;gap:9px;align-items:center;margin:0;padding:6px 0;font-size:13px;font-weight:400}.gePick input[type=checkbox],.geReplace input[type=radio]{margin:0;width:16px;height:16px;accent-color:#27669a}.gePick p{font-size:13px}.gePick #assignGE select{width:100%;margin:4px 0}.gePick #assignGE label:has(select){display:block}.gePick #assignGE{margin-top:10px}
 </style><script>
 const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll("'","&#39;"),split=x=>x.trim().split(/\s+/).filter(Boolean),arr=n=>Array.from({length:n},(_,i)=>i)
 const groups=['Major','Pre-med','GE','University','Milestone','Elective'],colors=['#e5dfff #6946ca','#d4f2ea #167864','#ffebce #a46116','#dceafa #396eb1','#fce0eb #ac4274','#fff #79788a'],paint=i=>'--bg:'+colors[i].split(' ')[0]+';--ink:'+colors[i].split(' ')[1]
@@ -183,15 +183,48 @@ const placeholder=x=>geKeys.includes(x)||x==='GE11'
 const geNames=['Literary & cultural analysis','Philosophical & linguistic analysis','Visual & performing arts','Historical analysis','Social analysis','Additional history or social analysis','Life science I','Life science II','Physical science I','Physical science II']
 const geLabel=k=>geNames[geKeys.indexOf(k)]||'Approved lab or demo'
 const geRule=r=>r.g==='GE'&&['GE1 GE2 GE3','GE4 GE5 GE6','GE7 GE8 GE9 GE10 GE11','GE7 GE8 GE9 GE10'].includes(r.ids)
+// Match once across all foundations so a course cannot earn two GE slots.
+function geAssignments(){
+ const open=new Set(geKeys.filter(k=>slot(k)===99&&!credited({g:'GE'},k)))
+ const choices=new Map(),owner=new Map()
+ for(const [id,a] of Object.entries(p.ge||{})){
+  if(!C[id]||placeholder(id)||slot(id)>15)continue
+  const eligible=new Set(a.eligible)
+  if(eligible.has('GE4')||eligible.has('GE5'))eligible.add('GE6')
+  for(const pair of [['GE7','GE8'],['GE9','GE10']])if(pair.some(k=>eligible.has(k)))pair.forEach(k=>eligible.add(k))
+  const keys=[...eligible].filter(k=>open.has(k))
+  keys.sort((x,y)=>Number(y===a.primary)-Number(x===a.primary))
+  choices.set(id,keys)
+ }
+ function place(id,seen){
+  const keys=choices.get(id)
+  for(const k of keys)if(!owner.has(k)){owner.set(k,id);return true}
+  for(const k of keys){
+   if(seen.has(k))continue
+   seen.add(k)
+   if(place(owner.get(k),seen)){owner.set(k,id);return true}
+  }
+  return false
+ }
+ const priority=x=>Number(p.ge[x].lab&&C[x].u>=5)
+ const order=[...choices.keys()].sort((a,b)=>priority(b)-priority(a)||choices.get(a).length-choices.get(b).length||slot(a)-slot(b)||C[b].u-C[a].u)
+ for(const id of order)place(id,new Set())
+ return new Map([...owner].map(([k,id])=>[id,k]))
+}
+function geDescription(id){
+ const key=geAssignments().get(id),areas=p.ge[id].eligible
+ return [key?'Counts toward '+geLabel(key):'',...areas.filter(k=>k!==key).map(k=>geLabel(k)+' (eligible)')].filter(Boolean).join('<br>')
+}
 function geStatus(r,end=15){
  const keys=split(r.ids).filter(k=>k!=='GE11'),science=keys.includes('GE7')
  const present=x=>end===-1?finished(x):slot(x)<=end
  const rows=keys.map(k=>({k,ids:[],credit:credited(r,k)}))
  let total=0,lab=false
- for(let [id,a] of Object.entries(p.ge||{})){
- if(!C[id]||!present(id))continue
- for(let row of rows)if(a.primary===row.k||a.extra.includes(row.k))row.ids.push(id)
- if(keys.includes(a.primary)){total+=C[id].u;if(science&&a.lab&&C[id].u>=5)lab=true}
+ for(const [id,k] of geAssignments()){
+ if(!present(id)||!keys.includes(k))continue
+ rows.find(row=>row.k===k).ids.push(id)
+ total+=C[id].u
+ if(science&&p.ge[id].lab&&C[id].u>=5)lab=true
  }
  for(let row of rows){
  if(present(row.k)){row.ids.push(row.k);total+=C[row.k].u}
@@ -203,49 +236,21 @@ function geStatus(r,end=15){
 function geFields(a={},replace=''){
  let selected=a.eligible||[replace].filter(k=>geKeys.includes(k))
  return `<details class=gePick ${selected.length?'open':''}><summary>GE areas</summary>
- <p>Select every area this course is approved for.</p>
+ <p>Select all approved areas. Your plan automatically assigns the course to one open GE slot.</p>
  ${geKeys.map((k,i)=>`${[0,3,6].includes(i)?'<b>'+({0:'Arts & humanities',3:'Society & culture',6:'Scientific inquiry'})[i]+'</b>':''}<label><input type=checkbox name=area value="${k}" onchange="refreshGE()" ${selected.includes(k)?'checked':''}>${geLabel(k)}</label>`).join('')}
  <div id=assignGE></div></details>`
 }
 function refreshGE(a={}){
  const sel=Array.from(document.querySelectorAll('.gePick input[name=area]:checked'),el=>el.value)
- let primary=[$('gePrimary')?.value,a.primary,...sel].find(k=>sel.includes(k))
- const extra=$('assignGE').innerHTML?Array.from(document.querySelectorAll('[name=confirmedGE]:checked'),el=>el.value):a.extra||[]
  const lab=$('geLab')?.checked??a.lab
- $('assignGE').innerHTML=!primary?'':`<label>Count units toward<select id=gePrimary onchange="refreshGE()">${options(sel.map(k=>[k,geLabel(k)]),primary)}</select></label>
- ${geKeys.indexOf(primary)>=6?`<label><input type=checkbox id=geLab ${lab?'checked':''}>Approved lab or demo (5+ units)</label>`:''}
- ${sel.length>1?`<p>Only check an additional area if DARS confirms both. Units count once.</p>${sel.filter(k=>k!==primary).map(k=>`<label><input type=checkbox name=confirmedGE value="${k}" ${extra.includes(k)?'checked':''}>${geLabel(k)}</label>`).join('')}`:''}`
+ $('assignGE').innerHTML=sel.some(k=>geKeys.indexOf(k)>=6)?`<label><input type=checkbox id=geLab ${lab?'checked':''}>Approved lab or demo (5+ units)</label>`:''
 }
 function readGE(){
- if(!$('gePrimary')?.value)return null
- const checked=name=>Array.from(document.querySelectorAll('.gePick input[name='+name+']:checked'),el=>el.value)
- return {eligible:checked('area'),primary:$('gePrimary').value,extra:checked('confirmedGE'),lab:!!$('geLab')?.checked}
+ const eligible=Array.from(document.querySelectorAll('.gePick input[name=area]:checked'),el=>el.value)
+ return eligible.length?{eligible,lab:!!$('geLab')?.checked}:null
 }
 function setGE(x,a){
  if(a){p.ge??={};p.ge[x]=a}else if(p.ge)delete p.ge[x]
-}
-function winterShortcut(i){
- if(i%4!==1||i>15||i<0||ids(i).some(x=>C[x].winterGE))return ''
- const both=slot('GE3')===i&&slot('GE4')===i
- return btn(both?'Combine GE 3 & GE 4':'Add Winter Quarter GE','winterGE('+i+')',both?'primary':'plain')
-}
-function winterGE(i){
- const replace=['GE3','GE4'].filter(k=>slot(k)===i)
- const initial={eligible:['GE3','GE4'],primary:'GE3'}
- form('Winter Quarter GE',`<p>${term(i)} · One course${replace.length?' replacing '+replace.map(code).join(' and '):''}</p>
- ${field('winterUnits','Units (leave blank if unknown)','','type=number min=1 step=0.5')}${geFields(initial)}`,()=>{
- const a=readGE()
- if(!a){alert('Select at least one GE area.');return}if(!validGE(a,replace))return
- let x='WINTERGE'+term(i).split(' ')[1]
- while(C[x])x+='X'
- change(()=>{
- C[x]={id:x,title:'Winter Quarter GE',u:+v('winterUnits'),cat:2,pre:'',note:'',terms:'',winterGE:true}
- setGE(x,a)
- replace.forEach(k=>delete p.slots[k])
- p.slots[x]=i
- })
- })
- refreshGE(initial)
 }
 function assignGE(id){
  const a=p.ge?.[id]
@@ -258,10 +263,11 @@ function assignGE(id){
 }
 function geReplace(i,initial=''){
  let list=i>=0&&i<16?ids(i).filter(placeholder):[]
- return list.length?`<div class=geReplace><b>Replace placeholders in ${term(i)}</b>${list.map(k=>`<label><input type=checkbox name=removeGE value="${k}" ${k===initial?'checked':''}>${code(k)} · ${geLabel(k)}</label>`).join('')}</div>`:''
+ return list.length?`<div class=geReplace><b>Replace one placeholder in ${term(i)}</b>${initial?'':'<label><input type=radio name=removeGE value="" checked>Keep all placeholders</label>'}${list.map(k=>`<label><input type=radio name=removeGE value="${k}" ${k===initial?'checked':''}>${code(k)} · ${geLabel(k)}</label>`).join('')}</div>`:''
 }
-function selectedReplacements(){return Array.from(document.querySelectorAll('[name=removeGE]:checked'),el=>el.value)}
+function selectedReplacements(){return Array.from(document.querySelectorAll('[name=removeGE]:checked'),el=>el.value).filter(Boolean)}
 function validGE(a,remove){
+ if(remove.length>1)return false
  if(remove.some(k=>!a||(k==='GE11'?!a.lab:!a.eligible.includes(k)))){alert('Select the GE areas for the placeholders you want to replace.');return false}
  return true
 }
@@ -334,7 +340,7 @@ function manageMenu(){
  ${btn('Edit plan details','manage()')+btn('Create or copy a plan','manage(true)')+btn('Compare saved plans','modal.close();page=2;render()')+btn('Download a backup','downloadCopy()')+(db.archive?.length?btn('View archived schedules','restoreOld()'):'')}</div>`)
 }
 function quarterMenu(i){
- pop(term(i),`<p>${state(i)} · ${sum(ids(i))} units</p><p>Completed and enrolled quarters stay locked during editing. Unlocking lasts for this session.</p><div class=menu>${winterShortcut(i)}${state(i)!=='Planned'?btn(locked(i)?'Unlock quarter':'Lock quarter',`toggleLock(${i})`,'primary'):''}${['Completed','Enrolled','Planned'].filter(s=>s!==state(i)).map(s=>btn('Mark as '+s,`setState(${i},'${s}')`)).join('')}</div>`)
+ pop(term(i),`<p>${state(i)} · ${sum(ids(i))} units</p><p>Completed and enrolled quarters stay locked during editing. Unlocking lasts for this session.</p><div class=menu>${state(i)!=='Planned'?btn(locked(i)?'Unlock quarter':'Lock quarter',`toggleLock(${i})`,'primary'):''}${['Completed','Enrolled','Planned'].filter(s=>s!==state(i)).map(s=>btn('Mark as '+s,`setState(${i},'${s}')`)).join('')}</div>`)
 }
 function toggleLock(i){if(locked(i))released.add(i);else released.delete(i);modal.close();jump(locked(i)?chooseOpen(i):i)}
 function setState(i,s){change(()=>{p.states??={};p.states[i]=s;released.delete(i)})}
@@ -342,7 +348,7 @@ function wizard(){
  const i=step-3
  let screen=step===1?`<h1>What are you studying?</h1><p>Choose your degree and the year you started at UCLA.</p><label>Degree plan${pick(plans(),db.index,'db.index=+this.value;render()')}</label><label>First fall<input type=number id=first min=2000 max=2100 value="${p.start}"></label><label class=summer><input type=checkbox id=medicine ${p.med===false?'':'checked'}> Include pre-med coursework</label>`:step===2?`<h1>Incoming credit</h1>${creditList()}<p>Skip this for now if you’re waiting for credit confirmation.</p>`:`<h1>${term(i)}</h1><p>${i?'Add confirmed enrollment. Leave it blank if registration is still open.':'Add the courses you completed. You can fill this in later.'}</p><label>Quarter status${pick(['Completed','Enrolled','Planned'].map(s=>[s,s]),p.states?.[i]||(i?'Enrolled':'Completed'),`p.states??={};p.states[${i}]=this.value`)}</label>
  <div>${ids(i).map(x=>row(`<span><b>${code(x)}</b> · ${esc(C[x].title)}</span>`,btn('Remove',`delete p.slots['${x}'];render()`,'plain'))).join('')}</div>
- <label>Find a course<input id=lookup placeholder="Course code or title" oninput="choicesFor(${i})"></label><div id=choices></div>${winterShortcut(i)}${btn('＋ Create missing course',`editCourse()`,'plain')}`
+ <label>Find a course<input id=lookup placeholder="Course code or title" oninput="choicesFor(${i})"></label><div id=choices></div>${btn('＋ Create missing course',`editCourse()`,'plain')}`
  return `<header><button class=homeMark type=button onclick="goHome()" title="Return to the four-year plan">Alyssa's 4 Year Plan</button><small class=right>Setup · ${step} of 4</small>${btn('Skip setup','leave(false);db.setupSeen=true;db.configured=true;save();render()','plain')}</header><main class=wizard><div class=bar><div style="width:${step*25}%"></div></div>${screen}<hr>${row(step===1?'':btn('Back','advance(-1)','plain'),btn(step===4?'Start planning':'Continue','advance(1)','primary'))}</main>`
 }
 function choicesFor(i){
@@ -507,7 +513,6 @@ function tile(i){
  let a=ids(i),can=editing&&!locked(i),selected=can&&q===i
  return `<div aria-label="${term(i)}" data-quarter="${i}" class="tile s${i%4} ${locked(i)?'protected':''} ${selected?'chosen':''}" onclick="${can?'jump('+i+')':''}">
  ${editing&&i%4===3&&!a.length&&state(i)==='Planned'?`<button class=removeSummer aria-label="Remove ${term(i)}" title="Remove ${term(i)}" onclick="event.stopPropagation();summerEdit(${i},false)">×</button>`:''}
- ${editing&&i%4===1&&slot('GE3')===i&&slot('GE4')===i?winterShortcut(i):''}
  <div class=corner>${editing?`<button class=dots aria-label="Options for ${term(i)}" onclick="event.stopPropagation();quarterMenu(${i})">•••</button>`:''}</div>
  ${state(i)!=='Planned'?'<small>'+state(i)+(locked(i)?' · Locked':'')+'</small>':''}
  ${a.map(x=>`<button data-course="${x}" class="chip t${tone(x)}" title="${esc(C[x].title)}" onclick="event.stopPropagation();detail('${x}')"><b>${code(x)}</b><span>${C[x].winterGE?(C[x].u?C[x].u+" units":"Units pending"):esc(C[x].title)}</span>${issues(x,i).length?" ⚠":""}</button>`).join('')}
@@ -659,10 +664,9 @@ function detail(id){
  <dl>
  ${c.pre?line('Prerequisites',id==='PHYS5A'?'LS 30A and LS 30B first, or MATH 3A and MATH 3B first with MATH 3C by this quarter.':preText(c.pre)):''}
  ${reqs.length?line('Counts toward',reqs.map(r=>`<div>${esc(r.name)} <small>${esc(r.g)}${credited(r,id)?' ✓ '+esc(credited(r,id).type):''}</small></div>`).join('')):''}
- ${p.ge?.[id]?line('GE areas',p.ge[id].eligible.map(k=>geLabel(k)+(p.ge[id].primary===k||p.ge[id].extra.includes(k)?' ✓':' (eligible)')).join('<br>')):''}
+ ${p.ge?.[id]?line('GE areas',geDescription(id)):''}
  ${next.length?line('Unlocks',next.map(code).join(', ')):''}
  </dl>
- ${editing&&['GE3','GE4'].includes(id)&&i%4===1?winterShortcut(i):''}
  ${editing&&c.winterGE&&locked(i)?btn('Edit course',`editCourse('${id}')`,'plain'):''}
  ${editing?(placeholder(id)?(i>=0&&i<16?btn('Replace with actual course',`editCourse('', '${id}')`,'primary'):''):btn('Assign GE areas',`assignGE('${id}')`,'plain')):''}
  ${editable?`<div class=scheduleRow><select id=dest aria-label="Destination quarter" onchange="$('why').innerHTML=warn('${id}',+this.value)">${options([...quarters().filter(([j])=>included(j)&&!locked(j)),[-1,'Completed / incoming credit'],[99,'Unscheduled']],dest)}</select>
