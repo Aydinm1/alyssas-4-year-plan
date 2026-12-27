@@ -113,6 +113,9 @@ header button.homeMark,header button.homeMark:hover{background:transparent;color
 @media(max-width:600px){header.mast{gap:6px 10px}.mast .actions{margin:0;gap:5px;width:100%}.mast .actions>button.plain{padding:8px 5px}.mast .actions>button.plain+button.plain{margin-left:0}.mast .actions>.primary{margin-left:auto;padding:10px 12px}.mast h1{font-size:14px}header:has(.homeMark):not(.mast){flex-wrap:wrap;height:auto;padding:12px;gap:8px}}
 </style><style>
 .gePick,.geReplace{border-top:1px solid var(--line);padding:10px 0}.gePick summary{cursor:pointer;font-size:14px;padding:5px 0}.gePick b,.geReplace b{display:block;font-size:13px;margin:12px 0 6px}.gePick label,.geReplace label,.courseFields .gePick label,.courseFields .geReplace label{display:flex;gap:9px;align-items:center;margin:0;padding:6px 0;font-size:13px;font-weight:400}.gePick input[type=checkbox],.geReplace input[type=radio]{margin:0;width:16px;height:16px;accent-color:#27669a}.gePick p{font-size:13px}.gePick #assignGE select{width:100%;margin:4px 0}.gePick #assignGE label:has(select){display:block}.gePick #assignGE{margin-top:10px}
+</style><style>
+.geRef{font-size:13px;color:#515961;margin:16px 0;padding:4px 0;border-top:1px solid #e2e4e6}.geRef summary{font:500 13px system-ui;padding:10px 0}.geRef a{color:#245c87;text-decoration:underline;text-underline-offset:3px}.geRef p{font-size:13px;line-height:1.55}.geEntry{display:grid;grid-template-columns:110px 1fr auto;gap:10px;padding:11px 0;align-items:center;border-top:1px solid #e4e5e2}.geEntry button.plain{text-align:left;font-size:13px;padding:0}.geEntry a{white-space:nowrap}
+@media(max-width:600px){.geEntry{grid-template-columns:80px 1fr auto;gap:6px;font-size:12px}.geEntry button.plain{overflow-wrap:anywhere}}
 </style><script>
 const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll("'","&#39;"),split=x=>x.trim().split(/\s+/).filter(Boolean),arr=n=>Array.from({length:n},(_,i)=>i)
 const groups=['Major','Pre-med','GE','University','Milestone','Elective'],colors=['#e5dfff #6946ca','#d4f2ea #167864','#ffebce #a46116','#dceafa #396eb1','#fce0eb #ac4274','#fff #79788a'],paint=i=>'--bg:'+colors[i].split(' ')[0]+';--ink:'+colors[i].split(' ')[1]
@@ -182,12 +185,468 @@ const geKeys=arr(10).map(i=>'GE'+(i+1))
 const placeholder=x=>geKeys.includes(x)||x==='GE11'
 const geNames=['Literary & cultural analysis','Philosophical & linguistic analysis','Visual & performing arts','Historical analysis','Social analysis','Additional history or social analysis','Life science I','Life science II','Physical science I','Physical science II']
 const geLabel=k=>geNames[geKeys.indexOf(k)]||'Approved lab or demo'
+// Registrar GE Courses Master List, all three foundations, checked 2026-12-27.
+// Each key uses the existing planner ID to preserve local schedules.
+const geAudit={
+ "BIOCHEM153A": {
+  "areas": [],
+  "course": "CHEM153A",
+  "demo": false,
+  "title": "Biochemistry: Introduction to Structure, Enzymes, and Metabolism",
+  "units": 4
+ },
+ "BIOST120": {
+  "areas": [],
+  "course": "BIOSTAT120",
+  "demo": false,
+  "title": "Biostatistics in Public Health",
+  "units": 5,
+  "priorUnits": 4
+ },
+ "CHEM14A": {
+  "areas": [
+   "GE9"
+  ],
+  "course": "CHEM14A",
+  "demo": false,
+  "title": "General Chemistry for Life Scientists I",
+  "units": 4
+ },
+ "CHEM14B": {
+  "areas": [
+   "GE9"
+  ],
+  "course": "CHEM14B",
+  "demo": false,
+  "title": "General Chemistry for Life Scientists II",
+  "units": 4
+ },
+ "CHEM14BL": {
+  "areas": [
+   "GE9"
+  ],
+  "course": "CHEM14BL",
+  "demo": true,
+  "title": "General and Organic Chemistry Laboratory I",
+  "units": 3
+ },
+ "CHEM14C": {
+  "areas": [],
+  "course": "CHEM14C",
+  "demo": false,
+  "title": "Structure of Organic Molecules",
+  "units": 4
+ },
+ "CHEM14CL": {
+  "areas": [],
+  "course": "CHEM14CL",
+  "demo": false,
+  "title": "General and Organic Chemistry Laboratory II",
+  "units": 4,
+  "priorUnits": 3
+ },
+ "CHEM14D": {
+  "areas": [],
+  "course": "CHEM14D",
+  "demo": false,
+  "title": "Organic Reactions and Pharmaceuticals",
+  "units": 4
+ },
+ "CHEM17": {
+  "areas": [],
+  "course": "CHEM17",
+  "demo": false,
+  "title": "Chemical Principles",
+  "units": 4,
+  "wasGeneric": true
+ },
+ "CHEM20A": {
+  "areas": [
+   "GE9"
+  ],
+  "course": "CHEM20A",
+  "demo": false,
+  "title": "Chemical Structure",
+  "units": 4,
+  "wasGeneric": true
+ },
+ "CHEM20B": {
+  "areas": [
+   "GE9"
+  ],
+  "course": "CHEM20B",
+  "demo": false,
+  "title": "Chemical Energetics and Change",
+  "units": 4,
+  "wasGeneric": true
+ },
+ "CHEM20L": {
+  "areas": [
+   "GE9"
+  ],
+  "course": "CHEM20L",
+  "demo": true,
+  "title": "General Chemistry Laboratory",
+  "units": 3,
+  "priorUnits": 4,
+  "wasGeneric": true
+ },
+ "CHEM3": {
+  "areas": [
+   "GE9"
+  ],
+  "course": "CHEM3",
+  "demo": true,
+  "title": "Material World",
+  "units": 5,
+  "priorUnits": 4,
+  "wasGeneric": true
+ },
+ "CHEM30A": {
+  "areas": [],
+  "course": "CHEM30A",
+  "demo": false,
+  "title": "Organic Chemistry I: Structure and Reactivity",
+  "units": 4,
+  "wasGeneric": true
+ },
+ "CHEM30AL": {
+  "areas": [],
+  "course": "CHEM30AL",
+  "demo": false,
+  "title": "General Chemistry Laboratory II",
+  "units": 4,
+  "wasGeneric": true
+ },
+ "CHS120": {
+  "areas": [],
+  "course": "COMHLT120",
+  "demo": false,
+  "title": "Promoting Healthy Communities",
+  "units": 5,
+  "priorUnits": 4
+ },
+ "COMM1": {
+  "areas": [],
+  "course": "COMM1",
+  "demo": false,
+  "title": "Principles of Oral Communication",
+  "units": 4,
+  "wasGeneric": true
+ },
+ "EHS120": {
+  "areas": [],
+  "course": "ENVHLT120",
+  "demo": false,
+  "title": "Environment and Health",
+  "units": 5,
+  "priorUnits": 4
+ },
+ "ENGCOMP3": {
+  "areas": [],
+  "course": "ENGCOMP3",
+  "demo": false,
+  "title": "English Composition, Rhetoric, and Language",
+  "units": 5
+ },
+ "EPI120": {
+  "areas": [],
+  "course": "EPIDEM120",
+  "demo": false,
+  "title": "Epidemiology in Public Health",
+  "units": 5,
+  "priorUnits": 4
+ },
+ "HPM120": {
+  "areas": [],
+  "course": "HLTPOL120",
+  "demo": false,
+  "title": "Health Care Systems: Structures, Functions, and Policies",
+  "units": 5,
+  "priorUnits": 4
+ },
+ "LS15": {
+  "areas": [
+   "GE7"
+  ],
+  "course": "LIFESCI15",
+  "demo": false,
+  "title": "Life: Concepts and Issues",
+  "units": 5,
+  "priorUnits": 4,
+  "wasGeneric": true
+ },
+ "LS23L": {
+  "areas": [],
+  "course": "LIFESCI7L",
+  "demo": false,
+  "title": "Introduction to Laboratory and Scientific Methodology",
+  "units": 3
+ },
+ "LS30A": {
+  "areas": [
+   "GE7"
+  ],
+  "course": "LIFESCI30A",
+  "demo": true,
+  "title": "Mathematics for Life Scientists",
+  "units": 5
+ },
+ "LS30B": {
+  "areas": [],
+  "course": "LIFESCI30B",
+  "demo": false,
+  "title": "Mathematics for Life Scientists",
+  "units": 5
+ },
+ "LS40": {
+  "areas": [],
+  "course": "LIFESCI40",
+  "demo": false,
+  "title": "Statistics of Biological Systems",
+  "units": 5
+ },
+ "LS7A": {
+  "areas": [
+   "GE7"
+  ],
+  "course": "LIFESCI7A",
+  "demo": false,
+  "title": "Cell and Molecular Biology",
+  "units": 5
+ },
+ "LS7B": {
+  "areas": [],
+  "course": "LIFESCI7B",
+  "demo": false,
+  "title": "Genetics, Evolution, and Ecology",
+  "units": 5
+ },
+ "LS7C": {
+  "areas": [],
+  "course": "LIFESCI7C",
+  "demo": false,
+  "title": "Physiology and Human Biology",
+  "units": 5
+ },
+ "MATH3A": {
+  "areas": [],
+  "course": "MATH3A",
+  "demo": false,
+  "title": "Calculus for Life Sciences Students",
+  "units": 4,
+  "wasGeneric": true
+ },
+ "MATH3B": {
+  "areas": [],
+  "course": "MATH3B",
+  "demo": false,
+  "title": "Calculus for Life Sciences Students",
+  "units": 4,
+  "wasGeneric": true
+ },
+ "MATH3C": {
+  "areas": [],
+  "course": "MATH3C",
+  "demo": false,
+  "title": "Ordinary Differential Equations with Linear Algebra for Life Sciences Students",
+  "units": 4,
+  "wasGeneric": true
+ },
+ "PH120": {
+  "areas": [],
+  "course": "PUBHLT120",
+  "demo": false,
+  "title": "Experiential Learning in Public Health",
+  "units": 5,
+  "priorUnits": 4
+ },
+ "PH185A": {
+  "areas": [],
+  "course": "PUBHLT185A",
+  "demo": false,
+  "title": "Public Health Capstone I",
+  "units": 4
+ },
+ "PH185B": {
+  "areas": [],
+  "course": "PUBHLT185B",
+  "demo": false,
+  "title": "Public Health Capstone II",
+  "units": 4
+ },
+ "PH50A": {
+  "areas": [
+   "GE5"
+  ],
+  "course": "PUBHLT50A",
+  "demo": false,
+  "title": "Introduction to Public Health I",
+  "units": 5
+ },
+ "PH50B": {
+  "areas": [],
+  "course": "PUBHLT50B",
+  "demo": false,
+  "title": "Introduction to Public Health II",
+  "units": 5
+ },
+ "PHYS1A": {
+  "areas": [
+   "GE9"
+  ],
+  "course": "PHYSICS1A",
+  "demo": true,
+  "title": "Physics for Scientists and Engineers: Mechanics",
+  "units": 5,
+  "priorUnits": 4,
+  "wasGeneric": true
+ },
+ "PHYS1B": {
+  "areas": [
+   "GE9"
+  ],
+  "course": "PHYSICS1B",
+  "demo": true,
+  "title": "Physics for Scientists and Engineers: Oscillations, Waves, Electric and Magnetic Fields",
+  "units": 5,
+  "priorUnits": 4,
+  "wasGeneric": true
+ },
+ "PHYS1C": {
+  "areas": [
+   "GE9"
+  ],
+  "course": "PHYSICS1C",
+  "demo": true,
+  "title": "Physics for Scientists and Engineers: Electrodynamics, Optics, and Special Relativity",
+  "units": 5,
+  "priorUnits": 4,
+  "wasGeneric": true
+ },
+ "PHYS4AL": {
+  "areas": [],
+  "course": "PHYSICS4AL",
+  "demo": false,
+  "title": "Physics Laboratory for Scientists and Engineers: Mechanics",
+  "units": 2,
+  "priorUnits": 4,
+  "wasGeneric": true
+ },
+ "PHYS4BL": {
+  "areas": [],
+  "course": "PHYSICS4BL",
+  "demo": false,
+  "title": "Physics Laboratory for Scientists and Engineers: Electricity and Magnetism",
+  "units": 2,
+  "priorUnits": 4,
+  "wasGeneric": true
+ },
+ "PHYS5A": {
+  "areas": [
+   "GE9"
+  ],
+  "course": "PHYSICS5A",
+  "demo": false,
+  "title": "Physics for Life Sciences Majors: Mechanics and Energy",
+  "units": 5
+ },
+ "PHYS5B": {
+  "areas": [
+   "GE9"
+  ],
+  "course": "PHYSICS5B",
+  "demo": false,
+  "title": "Physics for Life Sciences Majors: Thermodynamics, Fluids, Waves, Light, and Optics",
+  "units": 5
+ },
+ "PHYS5C": {
+  "areas": [
+   "GE9"
+  ],
+  "course": "PHYSICS5C",
+  "demo": false,
+  "title": "Physics for Life Sciences Majors: Electricity, Magnetism, and Modern Physics",
+  "units": 5
+ },
+ "PSYCH10": {
+  "areas": [],
+  "course": "PSYCH10",
+  "demo": false,
+  "title": "Introductory Psychology",
+  "units": 4
+ },
+ "SOCIOL1": {
+  "areas": [
+   "GE5"
+  ],
+  "course": "SOCIOL1",
+  "demo": false,
+  "title": "Introductory Sociology",
+  "units": 5
+ },
+ "STATS10": {
+  "areas": [
+   "GE7",
+   "GE9"
+  ],
+  "course": "STATS10",
+  "demo": false,
+  "title": "Introduction to Statistical Reasoning",
+  "units": 5,
+  "priorUnits": 4,
+  "wasGeneric": true
+ },
+ "STATS13": {
+  "areas": [
+   "GE7"
+  ],
+  "course": "STATS13",
+  "demo": true,
+  "title": "Introduction to Statistical Methods for Life and Health Sciences",
+  "units": 5,
+  "priorUnits": 4,
+  "wasGeneric": true
+ }
+}
+const masterURL='https://sa.ucla.edu/ro/Public/SOC/Search/GECoursesMasterList'
+const geSourceLink=(href,label)=>`<a target="_blank" rel="noopener noreferrer" href="${href}">${label} ↗</a>`
+const geCatalogLink=id=>geSourceLink('https://catalog.registrar.ucla.edu/course/2026/'+geAudit[id].course,'Catalog')
+const areaName=k=>({GE7:'Life sciences',GE8:'Life sciences',GE9:'Physical sciences',GE10:'Physical sciences'})[k]||geLabel(k)
+function geDefault(id){
+ const d=geAudit[id]
+ return d?.areas.length?{eligible:d.areas,lab:d.demo&&d.units>=5}:undefined
+}
+function geInfo(id){
+ return Object.hasOwn(p.ge||{},id)?p.ge[id]||undefined:geDefault(id)
+}
+function geReference(id){
+ const d=geAudit[id]
+ if(!d)return ''
+ const status=d.areas.length?d.areas.map(areaName).join(' or '):'No GE listing found'
+ const lab=d.demo?(d.units>=5?' · Lab/demo':' · Lab/demo under 5 units'):''
+ return esc(status+lab)
+}
+function geSourceDetail(id){
+ const d=geAudit[id]
+ if(!d)return ''
+ return `<details class=geRef><summary>UCLA sources</summary><p>${esc(d.course)} · ${d.units} units<br>${geReference(id)}</p>${geSourceLink(masterURL,'GE master list')} &nbsp; ${geCatalogLink(id)}<p>Checked December 27, 2026. Confirm term-specific approvals in DARS.</p></details>`
+}
+function geGuide(){
+ const rows=Object.keys(geAudit).sort((a,b)=>Number(!!geAudit[b].areas.length)-Number(!!geAudit[a].areas.length)||code(a).localeCompare(code(b),undefined,{numeric:true}))
+ return `<details class=geRef><summary>Course approvals & sources</summary>
+ <p>Checked all three foundations in the ${geSourceLink(masterURL,'UCLA GE master list')} on December 27, 2026. The catalog links give course names and units. Placeholder and custom courses need individual review.</p>
+ <p>${geSourceLink('https://senate.ucla.edu/BylawsandRegulations/volume-2','Fielding rules')} require 10 courses and 48 GE units. The Senate lists a 17-unit science minimum. The planner uses the 18–20 units shown in ${geSourceLink('https://ph.ucla.edu/degree-programs/undergraduate-programs/'+p.track.toLowerCase()+'-public-health','Fielding guidance')}. Check DARS if you have 17.</p>
+ ${rows.map(id=>`<div class=geEntry><button class=plain onclick="detail('${id}')">${code(id)}</button><span>${geReference(id)}</span>${geCatalogLink(id)}</div>`).join('')}</details>`
+}
+
 const geRule=r=>r.g==='GE'&&['GE1 GE2 GE3','GE4 GE5 GE6','GE7 GE8 GE9 GE10 GE11','GE7 GE8 GE9 GE10'].includes(r.ids)
 // Match once across all foundations so a course cannot earn two GE slots.
 function geAssignments(){
  const open=new Set(geKeys.filter(k=>slot(k)===99&&!credited({g:'GE'},k)))
  const choices=new Map(),owner=new Map()
- for(const [id,a] of Object.entries(p.ge||{})){
+ for(const id of Object.keys(p.slots).concat(Object.keys(db.done))){
+  const a=geInfo(id);if(!a)continue
   if(!C[id]||placeholder(id)||slot(id)>15)continue
   const eligible=new Set(a.eligible)
   if(eligible.has('GE4')||eligible.has('GE5'))eligible.add('GE6')
@@ -206,14 +665,15 @@ function geAssignments(){
   }
   return false
  }
- const priority=x=>Number(p.ge[x].lab&&C[x].u>=5)
- const order=[...choices.keys()].sort((a,b)=>priority(b)-priority(a)||choices.get(a).length-choices.get(b).length||slot(a)-slot(b)||C[b].u-C[a].u)
+ const priority=x=>Number(geInfo(x).lab&&C[x].u>=5)
+ const order=[...choices.keys()].sort((a,b)=>priority(b)-priority(a)||choices.get(a).length-choices.get(b).length||C[b].u-C[a].u||slot(a)-slot(b))
  for(const id of order)place(id,new Set())
  return new Map([...owner].map(([k,id])=>[id,k]))
 }
 function geDescription(id){
- const key=geAssignments().get(id),areas=p.ge[id].eligible
- return [key?'Counts toward '+geLabel(key):'',...areas.filter(k=>k!==key).map(k=>geLabel(k)+' (eligible)')].filter(Boolean).join('<br>')
+ const key=geAssignments().get(id),areas=geInfo(id).eligible
+ const names=[...new Set(areas.map(areaName))].join(' or ')
+ return names+(geInfo(id).lab&&C[id].u>=5?' · Lab/demo':'')+(key?'<br><small>Applied to '+geLabel(key)+'</small>':'')+(Object.hasOwn(p.ge||{},id)?'<br><small>Personal selection</small>':'')
 }
 function geStatus(r,end=15){
  const keys=split(r.ids).filter(k=>k!=='GE11'),science=keys.includes('GE7')
@@ -224,7 +684,7 @@ function geStatus(r,end=15){
  if(!present(id)||!keys.includes(k))continue
  rows.find(row=>row.k===k).ids.push(id)
  total+=C[id].u
- if(science&&p.ge[id].lab&&C[id].u>=5)lab=true
+ if(science&&geInfo(id).lab&&C[id].u>=5)lab=true
  }
  for(let row of rows){
  if(present(row.k)){row.ids.push(row.k);total+=C[row.k].u}
@@ -250,11 +710,13 @@ function readGE(){
  return eligible.length?{eligible,lab:!!$('geLab')?.checked}:null
 }
 function setGE(x,a){
- if(a){p.ge??={};p.ge[x]=a}else if(p.ge)delete p.ge[x]
+ const defaults=geDefault(x)
+ if(JSON.stringify(a||null)===JSON.stringify(defaults||null)){if(p.ge)delete p.ge[x];return}
+ p.ge??={};p.ge[x]=a||null
 }
 function assignGE(id){
- const a=p.ge?.[id]
- form(code(id)+' · GE areas',geFields(a)+geReplace(slot(id)),()=>{
+ const a=geInfo(id)
+ form(code(id)+' · GE areas',geFields(a)+geReplace(slot(id))+(geAudit[id]&&Object.hasOwn(p.ge||{},id)?'<button type=button onclick="change(()=>delete p.ge[&quot;'+id+'&quot;])">Restore UCLA listing</button>':'')+geSourceDetail(id),()=>{
  const data=readGE(),remove=selectedReplacements()
  if(!validGE(data,remove))return
  change(()=>{setGE(id,data);for(let k of remove)delete p.slots[k]})
@@ -268,7 +730,7 @@ function geReplace(i,initial=''){
 function selectedReplacements(){return Array.from(document.querySelectorAll('[name=removeGE]:checked'),el=>el.value).filter(Boolean)}
 function validGE(a,remove){
  if(remove.length>1)return false
- if(remove.some(k=>!a||(k==='GE11'?!a.lab:!a.eligible.includes(k)))){alert('Select the GE areas for the placeholders you want to replace.');return false}
+ if(remove.some(k=>!a||(k==='GE11'?!a.lab:!a.eligible.some(el=>areaName(k)===areaName(el)||k==='GE6'&&['GE4','GE5'].includes(el))))){alert('Select the GE areas for the placeholders you want to replace.');return false}
  return true
 }
 function geRows(r){
@@ -537,7 +999,7 @@ function need(x){if(x==='GE11')return false;if(placeholder(x)&&active().some(r=>
 function bucket(x){
  if(issues(x,q).length)return 4
  if(/^(GE\d+|W2|DIV|ELWR|AHI|QR|UD\d|WRITE3|HEALTH)$/.test(x))return 2
- if(/120$|185|^PH50|^CHEM17$/.test(x)||C[x].title==='Alternative preparation course')return 3
+ if(/120$|185|^PH50|^CHEM17$/.test(x)||geAudit[x]?.wasGeneric||C[x].title==='Alternative preparation course')return 3
  return matches(x).some(r=>r.n===0&&!r.ids.includes('|'))?0:1
 }
 function roadmap(){
@@ -664,9 +1126,10 @@ function detail(id){
  <dl>
  ${c.pre?line('Prerequisites',id==='PHYS5A'?'LS 30A and LS 30B first, or MATH 3A and MATH 3B first with MATH 3C by this quarter.':preText(c.pre)):''}
  ${reqs.length?line('Counts toward',reqs.map(r=>`<div>${esc(r.name)} <small>${esc(r.g)}${credited(r,id)?' ✓ '+esc(credited(r,id).type):''}</small></div>`).join('')):''}
- ${p.ge?.[id]?line('GE areas',geDescription(id)):''}
+ ${geInfo(id)?line('GE areas',geDescription(id)):geAudit[id]?line('GE areas',Object.hasOwn(p.ge||{},id)?'Disabled for this plan':'No GE listing found'):''}
  ${next.length?line('Unlocks',next.map(code).join(', ')):''}
  </dl>
+ ${geSourceDetail(id)}
  ${editing&&c.winterGE&&locked(i)?btn('Edit course',`editCourse('${id}')`,'plain'):''}
  ${editing?(placeholder(id)?(i>=0&&i<16?btn('Replace with actual course',`editCourse('', '${id}')`,'primary'):''):btn('Assign GE areas',`assignGE('${id}')`,'plain')):''}
  ${editable?`<div class=scheduleRow><select id=dest aria-label="Destination quarter" onchange="$('why').innerHTML=warn('${id}',+this.value)">${options([...quarters().filter(([j])=>included(j)&&!locked(j)),[-1,'Completed / incoming credit'],[99,'Unscheduled']],dest)}</select>
@@ -705,7 +1168,7 @@ function audit(){
  <div class=auditGrid><div class=reqNav>${nav}${editing?btn('＋ Requirement or minor','editRule()','plain'):''}</div>
  <div class=reqMain><div class=reqHead><h3>${head}</h3>${reqSection===null?(editing?btn('＋ Add credit','creditForm()','plain'):''):`<label><input type=checkbox ${onlyOpen?'checked':''} onchange="onlyOpen=this.checked;render()"> Open only</label>`}</div>
  ${reqSection===null?(transfer||'<p>No incoming credit recorded.</p>')+'<p>AP, IB, transfer credit and waivers apply across plans. Each entry covers only the category you select.</p>':list||'<p>All requirements in this category are covered by your plan.</p>'}
- </div></div></section>`
+ ${reqSection==='GE'?geGuide():''}</div></div></section>`
 }
 function compare(){let old=p;let html=db.plans.map((x,i)=>{p=x;let problems=Object.keys(C).filter(id=>issues(id,slot(id)).length),missing=active().filter(r=>!covered(r));return `<div class="panel wide">${row(`<h2>${esc(p.name)} · ${p.track}</h2>`,btn('Open plan →',`db.index=${i};page=0;save();render()`))}<p>${units()} units · ${missing.length} open groups · ${problems.length} conflicts · ${Object.keys(C).filter(id=>slot(id)<16&&tags(id).includes('Pre-med')&&!tags(id).includes('Major')).length} pre-med courses outside major</p>${problems.map(id=>'<div class=warn>'+id+' · '+esc(issues(id,slot(id)).join(', '))+'</div>').join('')}<small>${missing.map(r=>esc(r.name)).join(' · ')}</small></div>`}).join('');p=old;return html}
 function field(k,t,v='',attr=''){return '<label>'+t+'<input id="f'+k+'" value="'+esc(v)+'" '+attr+'></label>'}
@@ -730,7 +1193,7 @@ function addPre(part=''){
  part.replace(/^\+/,'').split('/').forEach(x=>addChoice(group.querySelector('.choices'),x))
 }
 function editCourse(id='',replace=''){
- let target=replace?slot(replace):99,oldGE=p.ge?.[id]
+ let target=replace?slot(replace):99,oldGE=geInfo(id)
  let c=C[id]||{}
  form(id?'Edit course':'Add a course',`<div class=courseFields>
  <div class=coursePair>${field('id','Course code',id?code(id):'',id?'readonly':'required pattern="[A-Za-z0-9 ]+" placeholder="CHEM 14A"')}${field('u','Units',c.u??4,num)}</div>
@@ -742,8 +1205,9 @@ function editCourse(id='',replace=''){
  let x=id||v('id').toUpperCase().replace(/\s/g,'').replace(/^LS7L$/,'LS23L')
  if(!x||!v('title'))return alert('Enter a course code and name.')
  let data=readGE(),remove=selectedReplacements()
+ if(replace&&C[x]&&geAudit[x])data=geInfo(x)||null
  if(replace&&(!remove.includes(replace)||!validGE(data,remove))){if(!remove.includes(replace))alert('Select the placeholder to replace.');return}
- if(data?.lab&&+v('u')<5)return alert('A lab or demo course needs at least 5 units.');if(!id&&C[x]&&!replace)return alert('Code already in use')
+ if(data?.lab&&(replace&&C[x]?C[x].u:+v('u'))<5)return alert('A lab or demo course needs at least 5 units.');if(!id&&C[x]&&!replace)return alert('Code already in use')
  if(replace&&(placeholder(x)||slot(x)!==99&&slot(x)!==target))return alert('Choose an actual course that is not scheduled in another quarter.')
  if(replace&&C[x]&&!confirm('Use the existing '+code(x)+' course and its saved units?'))return
  let pre=Array.from($('preGroups').children,g=>(g.firstElementChild.value==='along'?'+':'')+Array.from(g.querySelectorAll('.choice select'),select=>select.value).join('/')).join(' ')
@@ -764,6 +1228,15 @@ function downloadCopy(){
  let a=document.createElement('a');a.download="Alyssa's 4 Year Plan.html";a.href=URL.createObjectURL(new Blob(['<!doctype html>'+root.outerHTML],{type:'text/html'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
 for(let [id,prior,corrected] of [['LS40','LS30B','LS30A'],['CHEM14B','CHEM14A','CHEM14A +LS30B/MATH3B/MATH31B'],['CHEM14CL','CHEM14BL CHEM14C','CHEM14B CHEM14BL +CHEM14C'],['PHYS5A','LS30B/MATH3B','LS30A/MATH3A LS30B/MATH3B']])if(db.catalog[id]?.pre===prior)db.catalog[id].pre=corrected
+if(!db.geCatalog2026){
+ for(const [id,d] of Object.entries(geAudit)){
+  const course=db.catalog[id]
+  if(!course)continue
+  if(d.priorUnits!==undefined&&course.u===d.priorUnits&&course.title===catalog[id].title)course.u=d.units
+  if(course.title==='Alternative preparation course')course.title=d.title
+ }
+ db.geCatalog2026=true
+}
 detectLegacy();save();connect();if(p.checkHistory||db.setupSeen||db.plans.some(x=>Object.keys(x.slots).length)||credits().length||Object.keys(db.done).length)render();else begin(true)
 
 
