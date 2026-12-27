@@ -111,6 +111,8 @@ header button.homeMark,header button.homeMark:hover{background:transparent;color
 <style>
 .mast .actions{gap:8px}.mast .actions>button.plain{padding:10px 8px;margin:0}.mast .actions>button.plain+button.plain{margin-left:-6px}
 @media(max-width:600px){header.mast{gap:6px 10px}.mast .actions{margin:0;gap:5px;width:100%}.mast .actions>button.plain{padding:8px 5px}.mast .actions>button.plain+button.plain{margin-left:0}.mast .actions>.primary{margin-left:auto;padding:10px 12px}.mast h1{font-size:14px}header:has(.homeMark):not(.mast){flex-wrap:wrap;height:auto;padding:12px;gap:8px}}
+</style><style>
+.gePick,.geReplace{border-top:1px solid var(--line);padding:10px 0}.gePick summary{cursor:pointer;font-size:14px;padding:5px 0}.gePick b,.geReplace b{display:block;font-size:13px;margin:12px 0 6px}.gePick label,.geReplace label,.courseFields .gePick label,.courseFields .geReplace label{display:flex;gap:9px;align-items:center;margin:0;padding:6px 0;font-size:13px;font-weight:400}.gePick input[type=checkbox],.geReplace input[type=checkbox]{margin:0;width:16px;height:16px;accent-color:#27669a}.gePick p{font-size:13px}.gePick #assignGE select{width:100%;margin:4px 0}.gePick #assignGE label:has(select){display:block}.gePick #assignGE{margin-top:10px}
 </style><script>
 const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;').replaceAll("'","&#39;"),split=x=>x.trim().split(/\s+/).filter(Boolean),arr=n=>Array.from({length:n},(_,i)=>i)
 const groups=['Major','Pre-med','GE','University','Milestone','Elective'],colors=['#e5dfff #6946ca','#d4f2ea #167864','#ffebce #a46116','#dceafa #396eb1','#fce0eb #ac4274','#fff #79788a'],paint=i=>'--bg:'+colors[i].split(' ')[0]+';--ink:'+colors[i].split(' ')[1]
@@ -148,7 +150,7 @@ for(let [x,y] of Object.entries({Biology:'LS7A LS7B LS7C LS23L',Chemistry:'CHEM1
 function legacySlots(){let terms=['CHEM14A LS7A ENGCOMP3','CHEM14B LS7B GE1','CHEM14C LS7C CHEM14BL','', 'PH50A LS30A CHEM14D DIV','PH50B LS30B CHEM14CL HEALTH','APPLY STATS13 LS23L W2','', 'PHYS5A BIOCHEM153A BIOST120 PSYCH10','PHYS5B EPI120 CHS120 PREP','PHYS5C EHS120 SOCIOL1 MCAT','AMCAS','HPM120 PH120 GE2 UD1','PH185A UD2 GE3 GE4','PH185B UD3 GE5 WRITE3 GE6',''];return Object.fromEntries(terms.flatMap((xs,i)=>split(xs).map(x=>[x,i])))}
 function sample(t){return {name:'Public Health '+t,track:t,rules:structuredClone(rules),slots:{},start:2026}}
 let db=JSON.parse(localStorage.getItem('quarterly1')||'null')||{catalog,plans:[sample('BS'),sample('BA')],index:0,done:{}},p,C,page=0,year=0,q=0,showAll=true,summer=false,filter='Remaining courses',search='',drag='',undo=[]
-const code=id=>id==="LS23L"?"LS 7L":esc(id.replace(/^([A-Z]+)(\d)/,'$1 $2')),term=i=>['Fall','Winter','Spring','Summer'][i%4]+' '+(+p.start+Math.ceil(i/4)),has=id=>Object.hasOwn(db.done,id),slot=id=>has(id)?-1:p.slots[id]??99,ids=i=>Object.keys(C).filter(x=>slot(x)===i),sum=a=>a.reduce((v,x)=>v+(C[x]?.u||0),0),units=()=>creditUnits()+sum(Object.keys(C).filter(x=>slot(x)<16)),active=()=>p.rules.filter(r=>(!r.track||r.track===p.track)&&(p.med!==false||r.g!=="Pre-med")),matches=id=>active().filter(r=>r.ids.split('|').some(a=>split(a).includes(id))),tags=id=>[...new Set(matches(id).map(r=>r.g).concat(C[id].cat===4?['Milestone']:[]))],kind=id=>groups.indexOf(tags(id)[0])<0?C[id].cat:groups.indexOf(tags(id)[0])
+const code=id=>C?.[id]?.winterGE?esc(C[id].title):id==="LS23L"?"LS 7L":esc(id.replace(/^([A-Z]+)(\d)/,'$1 $2')),term=i=>['Fall','Winter','Spring','Summer'][i%4]+' '+(+p.start+Math.ceil(i/4)),has=id=>Object.hasOwn(db.done,id),slot=id=>has(id)?-1:p.slots[id]??99,ids=i=>Object.keys(C).filter(x=>slot(x)===i),sum=a=>a.reduce((v,x)=>v+(C[x]?.u||0),0),units=()=>creditUnits()+sum(Object.keys(C).filter(x=>slot(x)<16)),active=()=>p.rules.filter(r=>(!r.track||r.track===p.track)&&(p.med!==false||r.g!=="Pre-med")),matches=id=>active().filter(r=>r.ids.split('|').some(a=>split(a).includes(id))),tags=id=>[...new Set(matches(id).map(r=>r.g).concat(C[id].cat===4?['Milestone']:[]))],kind=id=>groups.indexOf(tags(id)[0])<0?C[id].cat:groups.indexOf(tags(id)[0])
 function issues(id,i){if(i<0||i>15||state(i)==='Completed')return [];let c=C[id],a=split(c.pre).filter(s=>!s.replace(/^\+/,'').split('/').some(x=>slot(x)<i+(s.startsWith('+')?1:0))).map(s=>(s.startsWith('+')?'Take before or alongside ':'Requires ')+s.replace(/^\+/,'').split('/').map(x=>x.replace(/^([A-Z]+)(\d)/,'$1 $2')).join(' or '));if(id==='PHYS5A'&&!(slot('LS30A')<i&&slot('LS30B')<i)&&!(slot('MATH3A')<i&&slot('MATH3B')<i&&slot('MATH3C')<=i))a.push('Complete LS 30A/B or MATH 3A/B with 3C by this term');if(c.terms&&!c.terms.toLowerCase().includes(term(i).split(' ')[0].toLowerCase()))a.push('Check offering');if(id==='APPLY'&&i>6)a.push('Check second-year deadline');return a}
 
 const credits=()=>db.credits||[],creditUnits=()=>credits().reduce((a,c)=>a+c.units,0),credited=(r,x)=>credits().find(c=>c.group===r.g&&c.id===x)
@@ -176,7 +178,101 @@ function creditForm(index=-1,initial=''){
  $('ftarget').onchange=check;check()
 }
 
-function covered(r,end=15){return r.ids.split('|').some(s=>{let a=[...new Set(split(s))],b=a.filter(x=>(end===-1?finished(x):slot(x)<=end)||credited(r,x));return b.length>=(r.n||a.length)&&b.reduce((n,x)=>n+((end===-1?finished(x):slot(x)<=end)?C[x].u:credited(r,x).units),0)>=r.min})}
+const geKeys=arr(10).map(i=>'GE'+(i+1))
+const placeholder=x=>geKeys.includes(x)||x==='GE11'
+const geNames=['Literary & cultural analysis','Philosophical & linguistic analysis','Visual & performing arts','Historical analysis','Social analysis','Additional history or social analysis','Life science I','Life science II','Physical science I','Physical science II']
+const geLabel=k=>geNames[geKeys.indexOf(k)]||'Approved lab or demo'
+const geRule=r=>r.g==='GE'&&['GE1 GE2 GE3','GE4 GE5 GE6','GE7 GE8 GE9 GE10 GE11','GE7 GE8 GE9 GE10'].includes(r.ids)
+function geStatus(r,end=15){
+ const keys=split(r.ids).filter(k=>k!=='GE11'),science=keys.includes('GE7')
+ const present=x=>end===-1?finished(x):slot(x)<=end
+ const rows=keys.map(k=>({k,ids:[],credit:credited(r,k)}))
+ let total=0,lab=false
+ for(let [id,a] of Object.entries(p.ge||{})){
+ if(!C[id]||!present(id))continue
+ for(let row of rows)if(a.primary===row.k||a.extra.includes(row.k))row.ids.push(id)
+ if(keys.includes(a.primary)){total+=C[id].u;if(science&&a.lab&&C[id].u>=5)lab=true}
+ }
+ for(let row of rows){
+ if(present(row.k)){row.ids.push(row.k);total+=C[row.k].u}
+ else if(row.credit)total+=row.credit.units
+ }
+ const count=rows.filter(row=>row.ids.length||row.credit).length
+ return {rows,total,count,science,lab,ok:count===keys.length&&total>=r.min&&(!science||lab)}
+}
+function geFields(a={},replace=''){
+ let selected=a.eligible||[replace].filter(k=>geKeys.includes(k))
+ return `<details class=gePick ${selected.length?'open':''}><summary>GE areas</summary>
+ <p>Select every area this course is approved for.</p>
+ ${geKeys.map((k,i)=>`${[0,3,6].includes(i)?'<b>'+({0:'Arts & humanities',3:'Society & culture',6:'Scientific inquiry'})[i]+'</b>':''}<label><input type=checkbox name=area value="${k}" onchange="refreshGE()" ${selected.includes(k)?'checked':''}>${geLabel(k)}</label>`).join('')}
+ <div id=assignGE></div></details>`
+}
+function refreshGE(a={}){
+ const sel=Array.from(document.querySelectorAll('.gePick input[name=area]:checked'),el=>el.value)
+ let primary=[$('gePrimary')?.value,a.primary,...sel].find(k=>sel.includes(k))
+ const extra=$('assignGE').innerHTML?Array.from(document.querySelectorAll('[name=confirmedGE]:checked'),el=>el.value):a.extra||[]
+ const lab=$('geLab')?.checked??a.lab
+ $('assignGE').innerHTML=!primary?'':`<label>Count units toward<select id=gePrimary onchange="refreshGE()">${options(sel.map(k=>[k,geLabel(k)]),primary)}</select></label>
+ ${geKeys.indexOf(primary)>=6?`<label><input type=checkbox id=geLab ${lab?'checked':''}>Approved lab or demo (5+ units)</label>`:''}
+ ${sel.length>1?`<p>Only check an additional area if DARS confirms both. Units count once.</p>${sel.filter(k=>k!==primary).map(k=>`<label><input type=checkbox name=confirmedGE value="${k}" ${extra.includes(k)?'checked':''}>${geLabel(k)}</label>`).join('')}`:''}`
+}
+function readGE(){
+ if(!$('gePrimary')?.value)return null
+ const checked=name=>Array.from(document.querySelectorAll('.gePick input[name='+name+']:checked'),el=>el.value)
+ return {eligible:checked('area'),primary:$('gePrimary').value,extra:checked('confirmedGE'),lab:!!$('geLab')?.checked}
+}
+function setGE(x,a){
+ if(a){p.ge??={};p.ge[x]=a}else if(p.ge)delete p.ge[x]
+}
+function winterShortcut(i){
+ if(i%4!==1||i>15||i<0||ids(i).some(x=>C[x].winterGE))return ''
+ const both=slot('GE3')===i&&slot('GE4')===i
+ return btn(both?'Combine GE 3 & GE 4':'Add Winter Quarter GE','winterGE('+i+')',both?'primary':'plain')
+}
+function winterGE(i){
+ const replace=['GE3','GE4'].filter(k=>slot(k)===i)
+ const initial={eligible:['GE3','GE4'],primary:'GE3'}
+ form('Winter Quarter GE',`<p>${term(i)} · One course${replace.length?' replacing '+replace.map(code).join(' and '):''}</p>
+ ${field('winterUnits','Units (leave blank if unknown)','','type=number min=1 step=0.5')}${geFields(initial)}`,()=>{
+ const a=readGE()
+ if(!a){alert('Select at least one GE area.');return}if(!validGE(a,replace))return
+ let x='WINTERGE'+term(i).split(' ')[1]
+ while(C[x])x+='X'
+ change(()=>{
+ C[x]={id:x,title:'Winter Quarter GE',u:+v('winterUnits'),cat:2,pre:'',note:'',terms:'',winterGE:true}
+ setGE(x,a)
+ replace.forEach(k=>delete p.slots[k])
+ p.slots[x]=i
+ })
+ })
+ refreshGE(initial)
+}
+function assignGE(id){
+ const a=p.ge?.[id]
+ form(code(id)+' · GE areas',geFields(a)+geReplace(slot(id)),()=>{
+ const data=readGE(),remove=selectedReplacements()
+ if(!validGE(data,remove))return
+ change(()=>{setGE(id,data);for(let k of remove)delete p.slots[k]})
+ })
+ modal.querySelector('.gePick').open=true;refreshGE(a)
+}
+function geReplace(i,initial=''){
+ let list=i>=0&&i<16?ids(i).filter(placeholder):[]
+ return list.length?`<div class=geReplace><b>Replace placeholders in ${term(i)}</b>${list.map(k=>`<label><input type=checkbox name=removeGE value="${k}" ${k===initial?'checked':''}>${code(k)} · ${geLabel(k)}</label>`).join('')}</div>`:''
+}
+function selectedReplacements(){return Array.from(document.querySelectorAll('[name=removeGE]:checked'),el=>el.value)}
+function validGE(a,remove){
+ if(remove.some(k=>!a||(k==='GE11'?!a.lab:!a.eligible.includes(k)))){alert('Select the GE areas for the placeholders you want to replace.');return false}
+ return true
+}
+function geRows(r){
+ const g=geStatus(r)
+ return `<div class=reqSet><div>${g.count} of ${g.rows.length} courses · ${g.total} / ${g.science?'18–20':r.min} units</div>
+ ${g.rows.map(row=>`<button onclick="detail('${row.ids[0]||row.k}')"><b>${row.ids.map(code).join(', ')||code(row.k)}</b><span>${geLabel(row.k)}</span><small>${row.ids.length?(placeholder(row.ids[0])?'Placeholder':finished(row.ids[0])?'Completed':term(slot(row.ids[0]))):row.credit?esc(row.credit.type):'Open'}</small></button>`).join('')}
+ ${g.science?'<p>'+(g.lab?'✓ Lab or demo included':'One of the four courses needs an approved lab or demo and at least 5 units.')+'</p>':''}</div>`
+}
+
+function covered(r,end=15){if(geRule(r))return geStatus(r,end).ok;return r.ids.split('|').some(s=>{let a=[...new Set(split(s))],b=a.filter(x=>(end===-1?finished(x):slot(x)<=end)||credited(r,x));return b.length>=(r.n||a.length)&&b.reduce((n,x)=>n+((end===-1?finished(x):slot(x)<=end)?C[x].u:credited(r,x).units),0)>=r.min})}
 function save(){localStorage.setItem('quarterly1',JSON.stringify(db))}
 
 let editing=false,step=0,baseline='',redoStack=[],released=new Set(),drawer=false
@@ -215,6 +311,7 @@ function review(){
  }
  for(let i of arr(16))if(state(i,before)!==state(i))add(term(i),state(i,before)+' → '+state(i))
  if(JSON.stringify(old.credits)!==JSON.stringify(db.credits))add('Incoming credit','Updated across plans')
+ if(JSON.stringify(before.ge)!==JSON.stringify(p.ge))add('GE areas','Updated course assignments')
  if(JSON.stringify(before.rules)!==JSON.stringify(p.rules))add('Requirements','Rules edited')
  for(let i of [3,7,11,15])if(!!included(i,before)!==!!included(i))add(term(i),included(i)?'Added':'Removed')
  if(before.med!==p.med)add('Pre-med',p.med===false?'Off':'On')
@@ -237,7 +334,7 @@ function manageMenu(){
  ${btn('Edit plan details','manage()')+btn('Create or copy a plan','manage(true)')+btn('Compare saved plans','modal.close();page=2;render()')+btn('Download a backup','downloadCopy()')+(db.archive?.length?btn('View archived schedules','restoreOld()'):'')}</div>`)
 }
 function quarterMenu(i){
- pop(term(i),`<p>${state(i)} · ${sum(ids(i))} units</p><p>Completed and enrolled quarters stay locked during editing. Unlocking lasts for this session.</p><div class=menu>${state(i)!=='Planned'?btn(locked(i)?'Unlock quarter':'Lock quarter',`toggleLock(${i})`,'primary'):''}${['Completed','Enrolled','Planned'].filter(s=>s!==state(i)).map(s=>btn('Mark as '+s,`setState(${i},'${s}')`)).join('')}</div>`)
+ pop(term(i),`<p>${state(i)} · ${sum(ids(i))} units</p><p>Completed and enrolled quarters stay locked during editing. Unlocking lasts for this session.</p><div class=menu>${winterShortcut(i)}${state(i)!=='Planned'?btn(locked(i)?'Unlock quarter':'Lock quarter',`toggleLock(${i})`,'primary'):''}${['Completed','Enrolled','Planned'].filter(s=>s!==state(i)).map(s=>btn('Mark as '+s,`setState(${i},'${s}')`)).join('')}</div>`)
 }
 function toggleLock(i){if(locked(i))released.add(i);else released.delete(i);modal.close();jump(locked(i)?chooseOpen(i):i)}
 function setState(i,s){change(()=>{p.states??={};p.states[i]=s;released.delete(i)})}
@@ -245,12 +342,12 @@ function wizard(){
  const i=step-3
  let screen=step===1?`<h1>What are you studying?</h1><p>Choose your degree and the year you started at UCLA.</p><label>Degree plan${pick(plans(),db.index,'db.index=+this.value;render()')}</label><label>First fall<input type=number id=first min=2000 max=2100 value="${p.start}"></label><label class=summer><input type=checkbox id=medicine ${p.med===false?'':'checked'}> Include pre-med coursework</label>`:step===2?`<h1>Incoming credit</h1>${creditList()}<p>Skip this for now if you’re waiting for credit confirmation.</p>`:`<h1>${term(i)}</h1><p>${i?'Add confirmed enrollment. Leave it blank if registration is still open.':'Add the courses you completed. You can fill this in later.'}</p><label>Quarter status${pick(['Completed','Enrolled','Planned'].map(s=>[s,s]),p.states?.[i]||(i?'Enrolled':'Completed'),`p.states??={};p.states[${i}]=this.value`)}</label>
  <div>${ids(i).map(x=>row(`<span><b>${code(x)}</b> · ${esc(C[x].title)}</span>`,btn('Remove',`delete p.slots['${x}'];render()`,'plain'))).join('')}</div>
- <label>Find a course<input id=lookup placeholder="Course code or title" oninput="choicesFor(${i})"></label><div id=choices></div>${btn('＋ Create missing course',`editCourse()`,'plain')}`
+ <label>Find a course<input id=lookup placeholder="Course code or title" oninput="choicesFor(${i})"></label><div id=choices></div>${winterShortcut(i)}${btn('＋ Create missing course',`editCourse()`,'plain')}`
  return `<header><button class=homeMark type=button onclick="goHome()" title="Return to the four-year plan">Alyssa's 4 Year Plan</button><small class=right>Setup · ${step} of 4</small>${btn('Skip setup','leave(false);db.setupSeen=true;db.configured=true;save();render()','plain')}</header><main class=wizard><div class=bar><div style="width:${step*25}%"></div></div>${screen}<hr>${row(step===1?'':btn('Back','advance(-1)','plain'),btn(step===4?'Start planning':'Continue','advance(1)','primary'))}</main>`
 }
 function choicesFor(i){
  let find=$('lookup').value.toLowerCase().replaceAll(' ','').replace(/^ls7l$/,'ls23l')
- $('choices').innerHTML=Object.keys(C).filter(x=>slot(x)===99&&C[x].cat!==4&&(x+C[x].title).toLowerCase().replaceAll(' ','').includes(find)).slice(0,find?10:4).map(x=>btn(`<b>${code(x)}</b> · ${esc(C[x].title)} ＋`,`p.slots['${x}']=${i};render()`)).join('')||'<small>No unscheduled match. Check your plan for existing courses.</small>'
+ $('choices').innerHTML=Object.keys(C).filter(x=>slot(x)===99&&x!=='GE11'&&C[x].cat!==4&&(x+C[x].title).toLowerCase().replaceAll(' ','').includes(find)).slice(0,find?10:4).map(x=>btn(`<b>${code(x)}</b> · ${esc(C[x].title)} ＋`,`p.slots['${x}']=${i};render()`)).join('')||'<small>No unscheduled match. Check your plan for existing courses.</small>'
 }
 function advance(n){
  if(step===1){if(!$('first').value||!$('first').reportValidity())return;p.start=+$('first').value;p.med=$('medicine').checked}
@@ -323,7 +420,7 @@ function focusBoard(){
  </section></div>`
 }
 function suggestions(){
- let items=Object.keys(C).filter(x=>slot(x)===99&&C[x].cat!==4)
+ let items=Object.keys(C).filter(x=>slot(x)===99&&x!=='GE11'&&C[x].cat!==4)
  if(search)items=items.filter(x=>(x+C[x].title).toLowerCase().replaceAll(' ','').includes(search.toLowerCase().replaceAll(' ','').replace(/^ls7l$/,'ls23l')))
  else if(filter!=='All courses')items=items.filter(need)
  let reach=Object.fromEntries(items.map(x=>[x,unlocks(x)]))
@@ -410,9 +507,10 @@ function tile(i){
  let a=ids(i),can=editing&&!locked(i),selected=can&&q===i
  return `<div aria-label="${term(i)}" data-quarter="${i}" class="tile s${i%4} ${locked(i)?'protected':''} ${selected?'chosen':''}" onclick="${can?'jump('+i+')':''}">
  ${editing&&i%4===3&&!a.length&&state(i)==='Planned'?`<button class=removeSummer aria-label="Remove ${term(i)}" title="Remove ${term(i)}" onclick="event.stopPropagation();summerEdit(${i},false)">×</button>`:''}
+ ${editing&&i%4===1&&slot('GE3')===i&&slot('GE4')===i?winterShortcut(i):''}
  <div class=corner>${editing?`<button class=dots aria-label="Options for ${term(i)}" onclick="event.stopPropagation();quarterMenu(${i})">•••</button>`:''}</div>
  ${state(i)!=='Planned'?'<small>'+state(i)+(locked(i)?' · Locked':'')+'</small>':''}
- ${a.map(x=>`<button data-course="${x}" class="chip t${tone(x)}" title="${esc(C[x].title)}" onclick="event.stopPropagation();detail('${x}')"><b>${code(x)}</b><span>${esc(C[x].title)}</span>${issues(x,i).length?" ⚠":""}</button>`).join('')}
+ ${a.map(x=>`<button data-course="${x}" class="chip t${tone(x)}" title="${esc(C[x].title)}" onclick="event.stopPropagation();detail('${x}')"><b>${code(x)}</b><span>${C[x].winterGE?(C[x].u?C[x].u+" units":"Units pending"):esc(C[x].title)}</span>${issues(x,i).length?" ⚠":""}</button>`).join('')}
  ${!a&&can?`<button class=empty aria-label="Select ${term(i)}" onclick="event.stopPropagation();jump(${i});if(innerWidth<760)document.querySelector('.shelf').scrollIntoView()">${selected?'＋ Drop courses here':''}</button>`:''}</div>`
 }
 function column(i){return `<div data-quarter="${i}" class="term ${locked(i)?"protected":""} ${drawer&&i===q?'active':''}"><button class=season style="--sky:${['#f8ebd9','#e5eff6','#e9efdc','#fcf1d6'][i%4]}" onclick="${editing?`jump(${i})`:`showAll=false;focusQ(${i})`}">${scene(i)}<span>${term(i)}</span><small>${sum(ids(i))} units · ${ids(i).length?state(i):"Empty"}</small></button>${ids(i).length?ids(i).map(id=>card(id,i)).join(''):!editing||locked(i)?'<div class=empty>No courses</div>':showAll?'':'<div class=drop>Drop a course here</div>'}${editing?row(locked(i)?btn('Locked',`quarterMenu(${i})`,'plain'):btn('＋ Add',`jump(${i})`,'plain'),btn('Status',`quarterMenu(${i})`,'plain')):''}</div>`}
@@ -430,7 +528,7 @@ function unlocks(id){
  p.slots[id]=q
  try{return candidates.filter(x=>need(x)&&!issues(x,next).length)}finally{delete p.slots[id]}
 }
-function need(x){return slot(x)===99&&matches(x).some(r=>!covered(r)&&!credited(r,x))}
+function need(x){if(x==='GE11')return false;if(placeholder(x)&&active().some(r=>geRule(r)&&geStatus(r).rows.some(row=>row.k===x&&row.ids.length)))return false;if(p.ge?.[x]&&slot(x)===99)return true;return slot(x)===99&&matches(x).some(r=>!covered(r)&&!credited(r,x))}
 function bucket(x){
  if(issues(x,q).length)return 4
  if(/^(GE\d+|W2|DIV|ELWR|AHI|QR|UD\d|WRITE3|HEALTH)$/.test(x))return 2
@@ -556,17 +654,21 @@ function detail(id){
  const dest=locked(q)?(quarters().find(([j])=>included(j)&&!locked(j))?.[0]??99):q
  const line=(name,value)=>`<dt>${name}</dt><dd>${value}</dd>`
  pop(code(id),`<div class=courseInfo>
- <h3>${esc(c.title)}</h3>
- <div class=meta>${page===3?"":btn("View path ↗",`traceCourse('${id}')`,"plain")} ${c.u} units · ${has(id)?'Completed':i===99?'Unscheduled':term(i)}</div>
+ ${c.winterGE?'':`<h3>${esc(c.title)}</h3>`}
+ <div class=meta>${page===3?"":btn("View path ↗",`traceCourse('${id}')`,"plain")} ${c.winterGE&&!c.u?'Units pending':c.u+' units'} · ${has(id)?'Completed':i===99?'Unscheduled':term(i)}</div>
  <dl>
  ${c.pre?line('Prerequisites',id==='PHYS5A'?'LS 30A and LS 30B first, or MATH 3A and MATH 3B first with MATH 3C by this quarter.':preText(c.pre)):''}
  ${reqs.length?line('Counts toward',reqs.map(r=>`<div>${esc(r.name)} <small>${esc(r.g)}${credited(r,id)?' ✓ '+esc(credited(r,id).type):''}</small></div>`).join('')):''}
+ ${p.ge?.[id]?line('GE areas',p.ge[id].eligible.map(k=>geLabel(k)+(p.ge[id].primary===k||p.ge[id].extra.includes(k)?' ✓':' (eligible)')).join('<br>')):''}
  ${next.length?line('Unlocks',next.map(code).join(', ')):''}
  </dl>
+ ${editing&&['GE3','GE4'].includes(id)&&i%4===1?winterShortcut(i):''}
+ ${editing&&c.winterGE&&locked(i)?btn('Edit course',`editCourse('${id}')`,'plain'):''}
+ ${editing?(placeholder(id)?(i>=0&&i<16?btn('Replace with actual course',`editCourse('', '${id}')`,'primary'):''):btn('Assign GE areas',`assignGE('${id}')`,'plain')):''}
  ${editable?`<div class=scheduleRow><select id=dest aria-label="Destination quarter" onchange="$('why').innerHTML=warn('${id}',+this.value)">${options([...quarters().filter(([j])=>included(j)&&!locked(j)),[-1,'Completed / incoming credit'],[99,'Unscheduled']],dest)}</select>
  ${btn(i===99?'Add course':'Move course',`move('${id}',+ $('dest').value)`,'primary')}</div>
  <div id=why>${warn(id,dest)}</div>
- <div class=courseActions>${btn('Edit course',`editCourse('${id}')`,'plain')}${reqs.length?btn('Apply incoming credit',`creditForm(-1,'${id}')`,'plain'):''}${i!==99?btn('Remove',`move('${id}',99)`,'plain'):''}</div>`:locked(i)&&editing?btn('Quarter status',`quarterMenu(${i})`):''}
+ <div class=courseActions>${placeholder(id)?'':btn('Edit course',`editCourse('${id}')`,'plain')}${reqs.length?btn('Apply incoming credit',`creditForm(-1,'${id}')`,'plain'):''}${i!==99?btn('Remove',`move('${id}',99)`,'plain'):''}</div>`:locked(i)&&editing?btn('Quarter status',`quarterMenu(${i})`):''}
  </div>`)
 }
 let reqSection='',onlyOpen=false,expanded=-1
@@ -580,10 +682,10 @@ function audit(){
  }).join('')
  const head=reqSection===null?'Credits & waivers':esc(reqSection==='GE'?'General education':reqSection)
  const list=(onlyOpen?left:rulesHere).map(r=>{
- const index=p.rules.indexOf(r),done=covered(r,-1),planned=covered(r)
+ const ge=geRule(r)?geStatus(r):null,index=p.rules.indexOf(r),done=covered(r,-1),planned=covered(r)
  return `<details class=reqLine ${expanded===index?'open':''} ontoggle="if(this.open)expanded=${index};else if(expanded===${index})expanded=-1">
- <summary><span>${esc(r.name)}</span><small class="${done?'met':planned?'scheduled':''}">${done?'Completed':planned?'Planned':'Open'}</small></summary>
- <div class=reqBody>${r.ids.split('|').map(set=>{
+ <summary><span>${esc(r.name)}${ge?`<small style="display:block">${ge.total} / ${ge.science?"18–20":r.min} units</small>`:""}</span><small class="${done?'met':planned?'scheduled':''}">${done?'Completed':planned?'Planned':'Open'}</small></summary>
+ <div class=reqBody>${ge?geRows(r):r.ids.split('|').map(set=>{
  let codes=split(set),n=Number(r.n)||codes.length
  return `<div class=reqSet><div>${n===codes.length?(n===1?'Required course':'Complete all '+n+' courses'):'Choose '+n+' of '+codes.length}${+r.min?' · At least '+r.min+' units':''}</div>
  ${codes.map(x=>{
@@ -623,22 +725,29 @@ function addPre(part=''){
  $('preGroups').append(group)
  part.replace(/^\+/,'').split('/').forEach(x=>addChoice(group.querySelector('.choices'),x))
 }
-function editCourse(id=''){
+function editCourse(id='',replace=''){
+ let target=replace?slot(replace):99,oldGE=p.ge?.[id]
  let c=C[id]||{}
  form(id?'Edit course':'Add a course',`<div class=courseFields>
  <div class=coursePair>${field('id','Course code',id?code(id):'',id?'readonly':'required pattern="[A-Za-z0-9 ]+" placeholder="CHEM 14A"')}${field('u','Units',c.u??4,num)}</div>
  ${field('title','Course name',c.title,'required')}
- <label>Category<select id=fcat>${options(groups.map((x,i)=>[i,x]),c.cat??5)}</select></label>
- <div class=row><b>Prerequisites</b><button type=button class=plain onclick="addPre()">＋ Add prerequisite</button></div>
+ <label>Category<select id=fcat>${options(groups.map((x,i)=>[i,x]),c.cat??(replace?2:5))}</select></label>
+ ${!placeholder(id)?geFields(oldGE,replace)+geReplace(target,replace):""}<div class=row><b>Prerequisites</b><button type=button class=plain onclick="addPre()">＋ Add prerequisite</button></div>
  <div id=preGroups></div>
  </div>${id?'<p>Changes apply to this course in every plan.</p>':''}`,()=>{
  let x=id||v('id').toUpperCase().replace(/\s/g,'').replace(/^LS7L$/,'LS23L')
  if(!x||!v('title'))return alert('Enter a course code and name.')
- if(!id&&C[x])return alert('Code already in use')
+ let data=readGE(),remove=selectedReplacements()
+ if(replace&&(!remove.includes(replace)||!validGE(data,remove))){if(!remove.includes(replace))alert('Select the placeholder to replace.');return}
+ if(data?.lab&&+v('u')<5)return alert('A lab or demo course needs at least 5 units.');if(!id&&C[x]&&!replace)return alert('Code already in use')
+ if(replace&&(placeholder(x)||slot(x)!==99&&slot(x)!==target))return alert('Choose an actual course that is not scheduled in another quarter.')
+ if(replace&&C[x]&&!confirm('Use the existing '+code(x)+' course and its saved units?'))return
  let pre=Array.from($('preGroups').children,g=>(g.firstElementChild.value==='along'?'+':'')+Array.from(g.querySelectorAll('.choice select'),select=>select.value).join('/')).join(' ')
- change(()=>C[x]={terms:'',note:'',...c,id:x,title:v('title'),u:+v('u'),cat:+v('cat'),pre})
+ change(()=>{if(!replace||!C[x])C[x]={terms:'',note:'',...c,id:x,title:v('title'),u:+v('u'),cat:+v('cat'),pre}
+ setGE(x,data);if(replace){for(let k of remove)delete p.slots[k];p.slots[x]=target}})
  if(step){p.slots[x]=step-3;render()}else detail(x)
  })
+ if(!placeholder(id))refreshGE(oldGE)
  split(c.pre||'').forEach(addPre)
 }
 function editRule(i=p.rules.length){let r=p.rules[i]||{};form('Requirement',field('g','Group or minor name',r.g,'required')+field('name','Requirement',r.name,'required')+field('ids','Course codes separated by spaces · | for alternative sets',r.ids,'required')+field('n','Choose how many? 0 means all',r.n||0,num)+field('min','Minimum units',r.min||0,num)+(r.ids?'<button type=button onclick="change(()=>p.rules.splice('+i+',1))">Delete rule</button> ':''),()=>{let s=v('ids').toUpperCase();if(s.split('|').some(a=>!a.trim()||split(a).some(x=>!Object.hasOwn(C,x))))return alert('Add each course in the library first. Use codes without spaces.');change(()=>p.rules[i]={g:v('g'),name:v('name'),ids:s,n:+v('n'),min:+v('min'),track:r.track||''})})}
