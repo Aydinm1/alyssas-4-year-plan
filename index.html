@@ -152,7 +152,8 @@ rule('GE','Arts & humanities','GE1 GE2 GE3',3,'',15);rule('GE','Society & cultur
 for(let [x,y] of Object.entries({Biology:'LS7A LS7B LS7C LS23L',Chemistry:'CHEM14A CHEM14B CHEM14BL CHEM14C CHEM14D CHEM14CL BIOCHEM153A',Physics:'PHYS5A PHYS5B PHYS5C',Writing:'ENGCOMP3 W2 WRITE3','Math & statistics':'LS30A LS30B STATS13','MCAT topics · recommended':'PSYCH10 SOCIOL1'}))rule('Pre-med',x,y)
 function legacySlots(){let terms=['CHEM14A LS7A ENGCOMP3','CHEM14B LS7B GE1','CHEM14C LS7C CHEM14BL','', 'PH50A LS30A CHEM14D DIV','PH50B LS30B CHEM14CL HEALTH','APPLY STATS13 LS23L W2','', 'PHYS5A BIOCHEM153A BIOST120 PSYCH10','PHYS5B EPI120 CHS120 PREP','PHYS5C EHS120 SOCIOL1 MCAT','AMCAS','HPM120 PH120 GE2 UD1','PH185A UD2 GE3 GE4','PH185B UD3 GE5 WRITE3 GE6',''];return Object.fromEntries(terms.flatMap((xs,i)=>split(xs).map(x=>[x,i])))}
 function sample(t){return {name:'Public Health '+t,track:t,rules:structuredClone(rules),slots:{},start:2026}}
-let db=JSON.parse(localStorage.getItem('quarterly1')||'null')||{catalog,plans:[sample('BS'),sample('BA')],index:0,done:{}},p,C,page=0,year=0,q=0,showAll=true,summer=false,filter='Remaining courses',search='',drag='',undo=[]
+const hosted=false
+let db=(!hosted&&JSON.parse(localStorage.getItem('quarterly1')||'null'))||{catalog,plans:[sample('BS'),sample('BA')],index:0,done:{}},p,C,page=0,year=0,q=0,showAll=true,summer=false,filter='Remaining courses',search='',drag='',undo=[]
 const code=id=>C?.[id]?.winterGE?esc(C[id].title):id==="LS23L"?"LS 7L":esc(id.replace(/^([A-Z]+)(\d)/,'$1 $2')),term=i=>['Fall','Winter','Spring','Summer'][i%4]+' '+(+p.start+Math.ceil(i/4)),has=id=>Object.hasOwn(db.done,id),slot=id=>has(id)?-1:p.slots[id]??99,ids=i=>Object.keys(C).filter(x=>slot(x)===i),sum=a=>a.reduce((v,x)=>v+(C[x]?.u||0),0),units=()=>creditUnits()+sum(Object.keys(C).filter(x=>slot(x)<16)),active=()=>p.rules.filter(r=>(!r.track||r.track===p.track)&&(p.med!==false||r.g!=="Pre-med")),matches=id=>active().filter(r=>r.ids.split('|').some(a=>split(a).includes(id))),tags=id=>[...new Set(matches(id).map(r=>r.g).concat(C[id].cat===4?['Milestone']:[]))],kind=id=>groups.indexOf(tags(id)[0])<0?C[id].cat:groups.indexOf(tags(id)[0])
 function issues(id,i){if(i<0||i>15||state(i)==='Completed')return [];let c=C[id],a=split(c.pre).filter(s=>!s.replace(/^\+/,'').split('/').some(x=>slot(x)<i+(s.startsWith('+')?1:0))).map(s=>(s.startsWith('+')?'Take before or alongside ':'Requires ')+s.replace(/^\+/,'').split('/').map(x=>x.replace(/^([A-Z]+)(\d)/,'$1 $2')).join(' or '));if(id==='PHYS5A'&&!(slot('LS30A')<i&&slot('LS30B')<i)&&!(slot('MATH3A')<i&&slot('MATH3B')<i&&slot('MATH3C')<=i))a.push('Complete LS 30A/B or MATH 3A/B with 3C by this term');if(c.terms&&!c.terms.toLowerCase().includes(term(i).split(' ')[0].toLowerCase()))a.push('Check offering');if(id==='APPLY'&&i>6)a.push('Check second-year deadline');return a}
 
@@ -741,7 +742,80 @@ function geRows(r){
 }
 
 function covered(r,end=15){if(geRule(r))return geStatus(r,end).ok;return r.ids.split('|').some(s=>{let a=[...new Set(split(s))],b=a.filter(x=>(end===-1?finished(x):slot(x)<=end)||credited(r,x));return b.length>=(r.n||a.length)&&b.reduce((n,x)=>n+((end===-1?finished(x):slot(x)<=end)?C[x].u:credited(r,x).units),0)>=r.min})}
-function save(){localStorage.setItem('quarterly1',JSON.stringify(db))}
+let scope,revision,pending,busy=false,blocked=false,cacheKey,noticeTimer
+function notice(message,actions=''){
+ let el=$('syncNotice')
+ if(!el){el=document.createElement('div');el.id='syncNotice';el.setAttribute('role','status');el.style='position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:white;padding:12px 18px;border-radius:12px;box-shadow:0 3px 22px #1232;z-index:9999;font-size:14px;max-width:94vw;width:max-content';document.body.append(el)}
+ clearTimeout(noticeTimer)
+ el.innerHTML=message+' '+actions
+ if(!actions&&!pending)noticeTimer=setTimeout(()=>el.remove(),2200)
+}
+function stash(){
+ try{if(pending)localStorage.setItem(cacheKey,JSON.stringify({revision,data:pending}))
+ else localStorage.removeItem(cacheKey)}catch{}
+}
+function save(){
+ if(!hosted)return localStorage.setItem('quarterly1',JSON.stringify(db))
+ pending=structuredClone(db);stash();flushPlan()
+}
+async function flushPlan(){
+ if(!pending||busy||blocked)return
+ busy=true
+ try{
+  while(pending){
+   const data=pending
+   notice('Saving…')
+   const res=await fetch('/api/plan',{method:'PUT',headers:{'Content-Type':'application/json','X-Plan-Scope':scope},body:JSON.stringify({revision,data}),signal:AbortSignal.timeout(15000)})
+   if([409,403].includes(res.status)){
+    blocked=true
+    notice('Cloud copy changed or account switched. Your edits haven’t synced.',btn('Download copy','downloadCopy()')+btn('Reload','location.reload()'))
+    return
+   }
+   if(!res.ok)throw Error()
+   const result=await res.json()
+   if(result.revision!==revision+1)throw Error()
+   revision++
+   if(pending===data)pending=null
+   stash()
+  }
+  notice('Saved to your account')
+ }catch{notice('Cloud save failed. Keep this tab open.',btn('Retry','flushPlan()')+btn('Download copy','downloadCopy()'))}
+ finally{busy=false}
+}
+async function loadPlan(){
+ const app=$('app')
+ app.innerHTML='<main class=wizard>Opening your plan…</main>'
+ try{
+  const res=await fetch('/api/plan',{cache:'no-store',signal:AbortSignal.timeout(15000)})
+  if(res.status===401){app.innerHTML='<main class=wizard>Sign in to open your plan. <a target="_top" href="/signin-with-chatgpt?returnTo=/">Sign in</a></main>';return}
+  if(!res.ok)throw Error()
+  const cloud=await res.json()
+  if(!cloud.scope||!Number.isInteger(cloud.revision))throw Error()
+  scope=cloud.scope;revision=cloud.revision
+  const prefix='quarterly-pending-'+scope+'-'
+  cacheKey=prefix+crypto.randomUUID()
+  let prior,keys=[]
+  try{keys=Object.keys(localStorage).filter(k=>k.startsWith(prefix));prior=JSON.parse(localStorage.getItem('quarterly1'))}catch{}
+  if(cloud.data)db=cloud.data
+  let restore=false
+  for(const key of keys){
+   const item=JSON.parse(localStorage.getItem(key))
+   if(!item)continue
+   if(JSON.stringify(item.data)===JSON.stringify(cloud.data)){localStorage.removeItem(key);continue}
+   if(confirm('This browser has unsynced edits for your account. Retry saving them? If the cloud copy changed, your edits will open separately for download.')){
+    db=item.data;cacheKey=key;revision=item.revision;pending=db;restore=true;break
+   }
+  }
+  if(!restore&&!cloud.data&&prior?.plans&&(prior.configured||prior.setupSeen||prior.plans.some(x=>Object.keys(x.slots).length)||prior.credits?.length||Object.keys(prior.done||{}).length)){
+   if(confirm('Found a plan saved in this browser. Is it yours? OK copies it to your signed-in account. Cancel starts fresh and leaves the original on this device.')){
+    db=prior;restore=true
+   }
+  }
+  startPlanner()
+  if(restore)save()
+ }catch{app.innerHTML='<main class=wizard>Couldn’t open your saved plan. '+btn('Try again','location.reload()')+'</main>'}
+}
+
 
 let editing=false,step=0,baseline='',redoStack=[],released=new Set(),drawer=false
 const state=(i,x=p)=>x.states?.[i]||'Planned',locked=i=>i>=0&&i<16&&state(i)!=='Planned'&&!released.has(i),finished=id=>has(id)||state(slot(id))==='Completed',completeUnits=()=>creditUnits()+sum(Object.keys(C).filter(finished))
@@ -1223,10 +1297,13 @@ function manage(copy=false){form(copy?'New plan':'Plan settings',field('name','P
 function downloadCopy(){
  let root=document.documentElement.cloneNode(true)
  root.querySelector('#app').replaceChildren()
+ root.querySelector('#syncNotice')?.remove()
+ root.querySelector('script').textContent=root.querySelector('script').textContent.replace('const hosted=true','const hosted=false')
  let m=root.querySelector('dialog');m.removeAttribute('open');m.replaceChildren()
  root.querySelector('script').textContent=root.querySelector('script').textContent.replace(/^let db=.*?,p,C,page=/m,()=>`let db=JSON.parse(localStorage.getItem('quarterly1')||'null')||${JSON.stringify(db).replaceAll('<','\\u003c')},p,C,page=`).replaceAll('quarterly1','quarterly1'+Date.now())
  let a=document.createElement('a');a.download="Alyssa's 4 Year Plan.html";a.href=URL.createObjectURL(new Blob(['<!doctype html>'+root.outerHTML],{type:'text/html'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
+function startPlanner(){
 for(let [id,prior,corrected] of [['LS40','LS30B','LS30A'],['CHEM14B','CHEM14A','CHEM14A +LS30B/MATH3B/MATH31B'],['CHEM14CL','CHEM14BL CHEM14C','CHEM14B CHEM14BL +CHEM14C'],['PHYS5A','LS30B/MATH3B','LS30A/MATH3A LS30B/MATH3B']])if(db.catalog[id]?.pre===prior)db.catalog[id].pre=corrected
 if(!db.geCatalog2026){
  for(const [id,d] of Object.entries(geAudit)){
@@ -1237,9 +1314,13 @@ if(!db.geCatalog2026){
  }
  db.geCatalog2026=true
 }
-detectLegacy();save();connect();if(p.checkHistory||db.setupSeen||db.plans.some(x=>Object.keys(x.slots).length)||credits().length||Object.keys(db.done).length)render();else begin(true)
-
-
+detectLegacy();if(!hosted)save();connect();if(p.checkHistory||db.setupSeen||db.plans.some(x=>Object.keys(x.slots).length)||credits().length||Object.keys(db.done).length)render();else begin(true)
+}
+if(hosted){
+ window.addEventListener('online',flushPlan)
+ window.addEventListener('beforeunload',e=>{if(pending){e.preventDefault();e.returnValue=''}})
+ loadPlan()
+}else startPlanner()
 document.addEventListener('pointerdown',e=>{
  let card=e.target.closest('[data-course]')
  if(!editing||!card||card.classList.contains("blocked")||locked(slot(card.dataset.course))||e.button!==0||has(card.dataset.course)||e.pointerType==='touch')return

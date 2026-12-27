@@ -12,7 +12,7 @@ Open `index.html` in a browser or serve the repository with `python3 -m http.ser
 
 ## Storage and backups
 
-Plans are stored in browser local storage, separately for each site and browser profile. Use **Manage plans → Download a backup** before clearing browser data. Backups contain personal schedule data and should stay private.
+ChatGPT Sites stores committed changes per signed-in account in D1. Open the original browser first to import existing plans. Local files and static deployments use browser storage only. Run `node build.mjs` for the hosted Worker with D1 binding `DB` and the migration in `drizzle`. Only deploy behind the Sites gateway that authenticates and supplies the user ID. Use **Manage plans → Download a backup** before clearing browser data. Backups contain personal schedule data and should stay private.
 
 ## Course data
 
