@@ -24,7 +24,7 @@ aside.shelf{grid-column:1;grid-row:1;position:sticky;top:12px;display:flex;flex-
 <style>
 body{background:#fbfbf8;color:#242521;--v:#242521;--line:#e2e2dc;font-family:"Helvetica Neue",Arial,sans-serif}
 header.mast{height:auto;min-height:84px;display:flex;align-items:center;padding:20px 4%;gap:18px;background:transparent;border:0;flex-wrap:wrap}
-.mast strong{font:italic 28px Georgia,serif;letter-spacing:-1.4px}.mast h1{font:italic 20px/1.22 Georgia,serif;color:#686b70;letter-spacing:-.6px;margin:0}
+.mast strong{font:italic 28px Georgia,serif;letter-spacing:-1.4px}.planHeading{display:flex;flex-direction:column;align-items:flex-start;gap:2px}.mast h1{font:italic 17px/1.22 Georgia,serif;color:#686b70;letter-spacing:-.25px;margin:0;overflow-wrap:anywhere}
 .actions{display:flex;align-items:center;gap:12px;margin-left:auto}.more,.dots{background:transparent;border:0;color:#777871;letter-spacing:2px}.more:hover,button.plain:hover{background:#eeeee9;color:#171813}button.primary:hover{background:#45463e}
 main:not(.wizard){padding:12px 4% 48px;max-width:none}
 .desk{gap:3vw}.seasons,.board .annual{display:grid;grid-template-columns:clamp(68px,7vw,112px) repeat(var(--count),minmax(0,1fr));gap:3px;margin:0 0 3px}.seasons span{font-weight:500;font-size:17px;letter-spacing:-.4px;padding:14px}
@@ -1014,7 +1014,7 @@ function render(){
  if(step){$('app').innerHTML=wizard();if(step>=3)choicesFor(step-3);return}
  if(!editing&&p.checkHistory){confirmHistory();return}
  if(editing&&(locked(q)||!included(q))){q=chooseOpen(q);year=q>>2}
- $('app').innerHTML=`<header class=mast><button class=homeMark type=button onclick="goHome()" title="Return to the four-year plan">Alyssa's 4 Year Plan</button><h1>${esc(p.name)}</h1><div class=actions>${page?btn('← Planner','page=0;render()','plain'):''}${page!==3?btn('Course paths','page=3;render()','plain'):''}${page!==1?btn('Requirements','page=1;render()','plain'):''}${controls()}<button class=more aria-label="Plan options" title="Plan options" onclick="toolsMenu()">•••</button></div></header><main>
+ $('app').innerHTML=`<header class=mast><div class=planHeading><button class=homeMark type=button onclick="goHome()" title="Return to the four-year plan">Alyssa's 4 Year Plan</button><h1>${esc(p.name)}</h1></div><div class=actions>${page?btn('← Planner','page=0;render()','plain'):''}${page!==3?btn('Course paths','page=3;render()','plain'):''}${page!==1?btn('Requirements','page=1;render()','plain'):''}${controls()}<button class=more aria-label="Plan options" title="Plan options" onclick="toolsMenu()">•••</button></div></header><main>
  <div class="${editing?'editing':'reading'}">${page===0?planner():page===1?audit():page===3?pathway():compare()}</div>
  ${page===1?`<details class=sources><summary>Planning assumptions &amp; UCLA sources</summary><p>Units, prerequisites and placeholders are estimates. Planned groups can include placeholders. Confirm approved courses, credits and deadlines with <a href="https://my.ucla.edu/" target="_blank">DARS</a>, <a href="https://ph.ucla.edu/degree-programs/undergraduate-programs/${p.track.toLowerCase()}-public-health" target="_blank">Fielding</a> and <a target="_blank" href="https://prehealth.ucla.edu/plan-your-courses/">UCLA Pre-Health</a>. Medical schools vary.</p></details>`:''}</main>`
  if(!page&&editing)library()
